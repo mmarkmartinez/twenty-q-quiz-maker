@@ -18,7 +18,7 @@ cd twenty-q-quiz-maker
 npm install
 ```
 
-1. Open `.env` and paste a Gemini key after `GEMINI_API_KEY=` (get one at https://aistudio.google.com/apikey).
+1. Create an `.env` file and paste a Gemini key after `GEMINI_API_KEY=` (get one at https://aistudio.google.com/apikey).
 2. Start the app:
 
 ```bash
