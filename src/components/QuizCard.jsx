@@ -27,7 +27,7 @@ export default function QuizCard({ quiz }) {
         <div>
           <div className="quiz-title">{quiz.title}</div>
           <div className="quiz-meta">
-            {quiz.questions.length} multiple choice items · {quizFileName(quiz)}
+            {quiz.questions.length} multiple choice items{quiz.difficulty ? ` · ${quiz.difficulty}` : ""} · {quizFileName(quiz)}
           </div>
         </div>
       </div>

@@ -1,4 +1,10 @@
-import { buildGeminiBody, DEFAULT_MODEL, describeGeminiError, geminiUrl } from "../src/lib/geminiCore.js";
+import {
+  buildGeminiBody,
+  DEFAULT_MODEL,
+  describeGeminiError,
+  geminiUrl,
+  normalizeOptions,
+} from "../src/lib/geminiCore.js";
 import { parseRequest } from "../src/lib/parseRequest.js";
 
 const MAX_MESSAGES = 12;
@@ -56,6 +62,12 @@ export default async function handler(req, res) {
   if (hasDocument && !validateDocument(document)) {
     return res.status(400).json({ error: "The attached PDF text is missing or too large." });
   }
+  const options = normalizeOptions(req.body?.options ?? {});
+  if (!options) {
+    return res.status(400).json({
+      error: "Invalid quiz options. Items must be a whole number from 5 to 50 and difficulty easy, medium or hard.",
+    });
+  }
   if (!validateHistory(history, hasDocument)) {
     return res.status(400).json({ error: 'Invalid request. Say "Make a quiz" followed by a topic.' });
   }
@@ -66,7 +78,7 @@ export default async function handler(req, res) {
     const upstream = await fetch(geminiUrl(model), {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(buildGeminiBody(history, document)),
+      body: JSON.stringify(buildGeminiBody(history, document, options)),
     });
 
     if (!upstream.ok) {

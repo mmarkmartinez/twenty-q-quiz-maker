@@ -68,7 +68,7 @@ a { color: var(--brand); }
 
 .header-actions { display: flex; align-items: center; gap: 8px; }
 .provider-badge {
-  font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
+  font-size: 0.75rem; padding: 4px 10px;
   background: rgba(99, 102, 241, 0.12); color: var(--brand); font-weight: 600;
 }
 .icon-btn {
@@ -167,7 +167,6 @@ a { color: var(--brand); }
   border-top: 1px solid var(--border);
   background: var(--panel);
 }
-
 .composer textarea {
   flex: 1;
   resize: none;
@@ -391,3 +390,17 @@ a { color: var(--brand); }
 .missed ol { margin: 0; padding-left: 22px; max-height: 280px; overflow-y: auto; }
 .missed li { margin-bottom: 10px; }
 .missed small { display: block; color: var(--muted); }
+
+/* Quiz options in Settings */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.grid-2 .field-label { margin-top: 0; }
+select.text-input { appearance: auto; }
+.segmented { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.segmented button {
+  flex: 1; padding: 9px 6px; border: 0; background: transparent; color: var(--text); font-size: 0.88rem;
+}
+.segmented button + button { border-left: 1px solid var(--border); }
+.segmented button:hover:not(.active) { background: rgba(99, 102, 241, 0.08); }
+.segmented button.active { background: var(--brand); color: #fff; font-weight: 600; }
+.provider-badge { text-transform: capitalize; }
+.bubble p + p { margin-top: 8px; }

@@ -1,4 +1,4 @@
-// Builds an offline "live quiz" page from a quiz object.
+// Builds a standalone, offline "live quiz" page from a quiz object.
 
 const STYLE = `
 :root{--bg:#f4f5fb;--panel:#fff;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb;--brand:#4f46e5;--ok:#047857;--okbg:#ecfdf5;--bad:#b91c1c;--badbg:#fef2f2}
@@ -217,7 +217,7 @@ export function buildQuizHtml(quiz) {
 <div class="wrap">
 <header>
 <h1>${title}</h1>
-<p>${quiz.questions.length}-item multiple choice quiz</p>
+<p>${quiz.questions.length}-item multiple choice quiz${quiz.difficulty ? ` (${quiz.difficulty})` : ""}</p>
 </header>
 <main id="app"></main>
 <footer>Made with TwentyQ</footer>

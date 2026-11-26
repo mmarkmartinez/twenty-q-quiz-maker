@@ -8,7 +8,7 @@ export default function AboutModal({ onClose }) {
         <img src={icon("2Q_logo")} alt="TwentyQ logo" />
         <div>
           <strong>TwentyQ</strong>
-          <span>AI Quiz Maker, version 1.1.0</span>
+          <span>AI Quiz Maker, version 1.2.0</span>
         </div>
       </div>
 
@@ -21,6 +21,7 @@ export default function AboutModal({ onClose }) {
         <li>Powered by Google Gemini.</li>
         <li>Quizzes can be taken in the chat with instant feedback and a score.</li>
         <li>A PDF up to 10 MB can be attached as the source material.</li>
+        <li>Quiz length (5 to 50 items) and difficulty are set in Settings or typed in chat.</li>
         <li>Download as a Word file or as a live quiz in a single .html file.</li>
         <li>A custom API key can be added under Advanced in Settings. It stays in this browser.</li>
       </ul>

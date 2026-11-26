@@ -6,25 +6,42 @@ import SettingsModal from "./components/SettingsModal.jsx";
 import { extractPdfText, MAX_PDF_BYTES } from "./lib/extractPdf.js";
 import { askTwentyQ, GEMINI } from "./lib/generateQuiz.js";
 import { icon } from "./lib/icons.js";
+import { DEFAULT_COUNT, DEFAULT_DIFFICULTY, COUNT_OPTIONS, DIFFICULTIES } from "./lib/geminiCore.js";
 import { LOCAL_REPLIES, parseRequest } from "./lib/parseRequest.js";
 
 const SETTINGS_STORAGE = "twentyq_settings";
 const SUGGESTIONS = ["Photosynthesis", "World War II", "JavaScript basics", "The Solar System"];
 
-const GREETING = {
-  id: "greeting",
-  role: "assistant",
-  greeting: true,
-  text: "Hi, I'm TwentyQ. Say \"Make a quiz on\" followed by any topic, or attach a PDF (up to 10 MB) and say \"Make a quiz\". The quiz can be answered right here, or downloaded as a Word file or a live .html quiz.",
-};
+const GREETING = { id: "greeting", role: "assistant", greeting: true, text: "" };
 
-function loadCustomKey() {
+function Greeting() {
+  return (
+    <>
+      <p>Hi, I'm TwentyQ.</p>
+      <p>
+        Say <b>&quot;Make a quiz on ...&quot;</b> followed by any topic, or attach a PDF (up to 10 MB). The quiz can be
+        answered right here, or downloaded as a Word file or a live .html quiz.
+      </p>
+      <p>
+        For more customization, type the number of items and the difficulty before the command, for example:{" "}
+        <b>"20hard Make a quiz on [topic]"</b>.
+      </p>
+    </>
+  );
+}
+
+function loadSettings() {
+  const settings = { customKey: "", count: DEFAULT_COUNT, difficulty: DEFAULT_DIFFICULTY };
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE) || "null");
-    return saved?.customKey || saved?.keys?.gemini || "";
+    if (!saved) return settings;
+    settings.customKey = saved.customKey || saved.keys?.gemini || "";
+    if (COUNT_OPTIONS.includes(saved.count)) settings.count = saved.count;
+    if (DIFFICULTIES.includes(saved.difficulty)) settings.difficulty = saved.difficulty;
   } catch {
-    return "";
+    /* use defaults */
   }
+  return settings;
 }
 
 function formatSize(bytes) {
@@ -37,7 +54,7 @@ function toApiHistory(messages) {
     .filter((m) => !m.greeting && !m.error && !m.local)
     .map((m) => ({
       role: m.role,
-      text: m.quiz ? `Generated quiz "${m.quiz.title}" (${m.quiz.questions.length} questions).` : m.text,
+      text: m.quiz ? `Generated quiz "${m.quiz.title}" (${m.quiz.questions.length} questions).` : m.apiText || m.text,
     }));
   return history.slice(-8);
 }
@@ -46,7 +63,7 @@ export default function App() {
   const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [customKey, setCustomKey] = useState(loadCustomKey);
+  const [settings, setSettings] = useState(loadSettings);
   const [modal, setModal] = useState(null); // "about" | "settings" | null
   const [splash, setSplash] = useState("show"); // "show" | "fade" | "gone"
   const [attachment, setAttachment] = useState(null); // { name, size, pages, text, truncated }
@@ -69,10 +86,10 @@ export default function App() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const saveSettings = (nextKey) => {
-    setCustomKey(nextKey);
+  const saveSettings = (next) => {
+    setSettings(next);
     try {
-      localStorage.setItem(SETTINGS_STORAGE, JSON.stringify({ customKey: nextKey }));
+      localStorage.setItem(SETTINGS_STORAGE, JSON.stringify(next));
     } catch {
       /* storage unavailable */
     }
@@ -123,11 +140,18 @@ export default function App() {
       return;
     }
 
+    // Values typed in chat (e.g. 20hard) override the saved settings for this quiz only
+    const options = {
+      count: check.count ?? settings.count,
+      difficulty: check.difficulty ?? settings.difficulty,
+    };
+
     const doc = attachment ? { name: attachment.name, text: attachment.text } : null;
     const userMsg = {
       id: crypto.randomUUID(),
       role: "user",
       text: content,
+      apiText: check.text,
       attachment: attachment ? { name: attachment.name } : undefined,
     };
     const next = [...messages, userMsg];
@@ -138,13 +162,13 @@ export default function App() {
     setLoading(true);
 
     try {
-      const result = await askTwentyQ(toApiHistory(next), customKey, doc);
+      const result = await askTwentyQ(toApiHistory(next), settings.customKey, doc, options);
       const botMsg =
         result.type === "quiz"
           ? {
               id: crypto.randomUUID(),
               role: "assistant",
-              text: `Here is the quiz on ${result.quiz.topic || result.quiz.title}.`,
+              text: `Here is the ${result.quiz.questions.length}-item ${result.quiz.difficulty} quiz on ${result.quiz.topic || result.quiz.title}.`,
               quiz: result.quiz,
             }
           : { id: crypto.randomUUID(), role: "assistant", text: result.reply };
@@ -187,7 +211,7 @@ export default function App() {
       <div className="app">
         <header className="header">
           <div className="brand">
-            <img className="logo" src={icon("2Q_logo")} alt="TwentyQ logo" />
+            <img className="logo" src={icon("2Q_logo",)} alt="TwentyQ logo" />
             <div>
               <h1>TwentyQ</h1>
               <p>AI Quiz Maker</p>
@@ -195,6 +219,9 @@ export default function App() {
           </div>
           <div className="header-actions">
             {/* <span className="provider-badge">{GEMINI.label}</span> */}
+            {/* <span className="provider-badge">
+              {settings.count} items · {settings.difficulty}
+            </span> */}
             <button className="icon-btn" onClick={() => setModal("settings")} aria-label="Settings" title="Settings">
               <img src={icon("settings", "png")} alt="" />
             </button>
@@ -216,7 +243,7 @@ export default function App() {
                     <span>{m.attachment.name}</span>
                   </div>
                 )}
-                <p>{m.text}</p>
+                {m.greeting ? <Greeting /> : <p>{m.text}</p>}
                 {m.quiz && <QuizCard quiz={m.quiz} />}
               </div>
             </div>
@@ -278,14 +305,18 @@ export default function App() {
             aria-label="Attach a PDF (max 10 MB)"
             title="Attach a PDF (max 10 MB)"
           >
-            <img src="icons/attach.png" alt="Attach PDF" />
+            <img src={icon("attach", "png")} alt="" />
           </button>
           <textarea
             rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={'e.g. Make a quiz on HTML'}
+            placeholder={
+              attachment
+                ? 'Type "Make a quiz" to use the attached PDF'
+                : 'Type "Make a quiz on HTML"'
+            }
             disabled={loading}
           />
           <button type="submit" disabled={loading || reading || !input.trim()}>
@@ -295,7 +326,7 @@ export default function App() {
 
         {modal === "about" && <AboutModal onClose={() => setModal(null)} />}
         {modal === "settings" && (
-          <SettingsModal customKey={customKey} onSave={saveSettings} onClose={() => setModal(null)} />
+          <SettingsModal settings={settings} onSave={saveSettings} onClose={() => setModal(null)} />
         )}
       </div>
     </>
