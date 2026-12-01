@@ -1,5 +1,5 @@
 // Shared by the serverless function (api/generate.js). Must not use import.meta.
-export const DEFAULT_MODEL = "gemini-3.1-flash";
+export const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 export const MIN_COUNT = 5;
 export const MAX_COUNT = 50;
 export const DEFAULT_COUNT = 20;
